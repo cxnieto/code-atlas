@@ -54,7 +54,16 @@ Static analysis can say anything, so I checked it against what really runs. `eva
 
 What it misses: calls through objects passed around (`store.add()` where several classes have `add`), callbacks, `getattr`, and code reached through frameworks other than HTTP routes. Before route linking, street-watch's "tests found" was 37%: its tests talk to the app over HTTP.
 
-The CI `trace` job clones these repos and reruns the comparison. Tour notes from real models (`evals/llm_tour.py`, GitHub Actions on Ollama): results pending.
+The CI `trace` job clones these repos and reruns the comparison.
+
+**Tour notes from real models** (`evals/llm_tour.py`, GitHub Actions on Ollama, 8 stops in each of toolgate, cited-rag and contract-diff):
+
+| Model | Notes kept | Dropped for naming something not in the code |
+|---|---:|---:|
+| qwen2.5-coder 7B | 21 | 3 |
+| qwen2.5-coder 1.5B | 20 | 4 |
+
+The first run dropped 8 and 14: my check rejected module names like `toolgate.cli`, which are real. The check only proves that every name exists; it cannot tell whether the sentence about it is right.
 
 ## Limits
 
