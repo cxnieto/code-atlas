@@ -1,0 +1,142 @@
+{
+ "summary": {
+  "repos": 11,
+  "real_calls": 946,
+  "calls_found": 821,
+  "recall": 0.868
+ },
+ "repos": [
+  {
+   "repo": "toolgate",
+   "functions": 62,
+   "real_calls": 72,
+   "calls_found": 68,
+   "recall": 0.944,
+   "precision_on_code_that_ran": 0.986,
+   "guess_edges": 40,
+   "tests_that_run_a_function_found": 0.903,
+   "tests_named_per_test_needed": 1.24,
+   "frames_outside_map": 0
+  },
+  {
+   "repo": "cited-rag",
+   "functions": 61,
+   "real_calls": 57,
+   "calls_found": 45,
+   "recall": 0.789,
+   "precision_on_code_that_ran": 0.865,
+   "guess_edges": 16,
+   "tests_that_run_a_function_found": 0.758,
+   "tests_named_per_test_needed": 1.07,
+   "frames_outside_map": 2
+  },
+  {
+   "repo": "evalgate",
+   "functions": 55,
+   "real_calls": 68,
+   "calls_found": 62,
+   "recall": 0.912,
+   "precision_on_code_that_ran": 0.849,
+   "guess_edges": 15,
+   "tests_that_run_a_function_found": 0.833,
+   "tests_named_per_test_needed": 0.96,
+   "frames_outside_map": 13
+  },
+  {
+   "repo": "invoice-lens",
+   "functions": 65,
+   "real_calls": 83,
+   "calls_found": 79,
+   "recall": 0.952,
+   "precision_on_code_that_ran": 0.908,
+   "guess_edges": 21,
+   "tests_that_run_a_function_found": 0.939,
+   "tests_named_per_test_needed": 1.14,
+   "frames_outside_map": 5
+  },
+  {
+   "repo": "durable-agent",
+   "functions": 82,
+   "real_calls": 168,
+   "calls_found": 124,
+   "recall": 0.738,
+   "precision_on_code_that_ran": 0.79,
+   "guess_edges": 115,
+   "tests_that_run_a_function_found": 0.783,
+   "tests_named_per_test_needed": 1.04,
+   "frames_outside_map": 7
+  },
+  {
+   "repo": "intent-router",
+   "functions": 52,
+   "real_calls": 50,
+   "calls_found": 42,
+   "recall": 0.84,
+   "precision_on_code_that_ran": 1.0,
+   "guess_edges": 16,
+   "tests_that_run_a_function_found": 0.714,
+   "tests_named_per_test_needed": 0.76,
+   "frames_outside_map": 0
+  },
+  {
+   "repo": "ask-sql",
+   "functions": 42,
+   "real_calls": 43,
+   "calls_found": 40,
+   "recall": 0.93,
+   "precision_on_code_that_ran": 0.87,
+   "guess_edges": 15,
+   "tests_that_run_a_function_found": 0.842,
+   "tests_named_per_test_needed": 0.91,
+   "frames_outside_map": 2
+  },
+  {
+   "repo": "llm-relay",
+   "functions": 103,
+   "real_calls": 157,
+   "calls_found": 137,
+   "recall": 0.873,
+   "precision_on_code_that_ran": 0.84,
+   "guess_edges": 77,
+   "tests_that_run_a_function_found": 0.656,
+   "tests_named_per_test_needed": 0.88,
+   "frames_outside_map": 18
+  },
+  {
+   "repo": "study-tutor",
+   "functions": 92,
+   "real_calls": 151,
+   "calls_found": 141,
+   "recall": 0.934,
+   "precision_on_code_that_ran": 0.953,
+   "guess_edges": 75,
+   "tests_that_run_a_function_found": 0.789,
+   "tests_named_per_test_needed": 1.09,
+   "frames_outside_map": 10
+  },
+  {
+   "repo": "contract-diff",
+   "functions": 52,
+   "real_calls": 54,
+   "calls_found": 49,
+   "recall": 0.907,
+   "precision_on_code_that_ran": 0.98,
+   "guess_edges": 0,
+   "tests_that_run_a_function_found": 0.95,
+   "tests_named_per_test_needed": 1.33,
+   "frames_outside_map": 1
+  },
+  {
+   "repo": "street-watch",
+   "functions": 50,
+   "real_calls": 43,
+   "calls_found": 34,
+   "recall": 0.791,
+   "precision_on_code_that_ran": 0.872,
+   "guess_edges": 12,
+   "tests_that_run_a_function_found": 0.848,
+   "tests_named_per_test_needed": 1.29,
+   "frames_outside_map": 10
+  }
+ ]
+}
