@@ -49,7 +49,9 @@ def explain(proj: Project, key: str, model: str = "qwen2.5-coder:7b", host: str 
         callees=", ".join(proj.funcs[c].name for c in proj.callees(key)) or "nothing in this project",
         callers=", ".join(proj.funcs[c].name for c in proj.callers(key)) or "nothing in this project",
     )
-    body = json.dumps({"model": model, "prompt": prompt, "stream": False, "options": {"temperature": 0}}).encode()
+    body = json.dumps(
+        {"model": model, "prompt": prompt, "stream": False, "options": {"temperature": 0, "num_predict": 200}}
+    ).encode()
     req = urllib.request.Request(f"{host}/api/generate", body, {"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=300) as r:
         text = json.loads(r.read())["response"].strip()

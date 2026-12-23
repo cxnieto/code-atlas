@@ -26,4 +26,9 @@ jobs:
           ollama list || nohup ollama serve > /dev/null 2>&1 &
           timeout 60 sh -c "until ollama list 2> /dev/null; do sleep 1; done"
       - run: ollama pull "${{ matrix.model }}"
-      - run: python evals/llm_tour.py "${{ matrix.model }}" repos/toolgate repos/cited-rag repos/contract-diff
+      - run: |
+          set -o pipefail
+          python evals/llm_tour.py "${{ matrix.model }}" repos/toolgate repos/cited-rag repos/contract-diff 2>&1 | tee out.txt
+      - if: always()
+        run: |
+          { echo '```'; grep -E "^(RESULT|SAMPLES)" out.txt || tail -c 3000 out.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
