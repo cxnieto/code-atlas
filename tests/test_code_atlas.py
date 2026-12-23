@@ -53,6 +53,7 @@ def test_unknown_names_in_notes_are_caught():
     p = scan(SAMPLE)
     assert check("Applies `with_tax` after the `discount`.", p, "shop.prices:discount") == []
     assert check("Calls `apply_coupon` first.", p, "shop.prices:discount") == ["apply_coupon"]
+    assert check("Lives in `shop.prices` next to `shop.cart`.", p, "shop.prices:discount") == []
 
 
 def test_cli(tmp_path, capsys):

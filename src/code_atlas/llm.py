@@ -30,6 +30,8 @@ def known_names(proj: Project, key: str) -> set[str]:
     for other in proj.callers(key) + proj.callees(key):
         names.update(proj.funcs[other].name.split("."))
     names.update(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", source(proj, key)))
+    for module in proj.modules:
+        names.update(module.split("."))
     return names
 
 
@@ -37,7 +39,7 @@ def check(text: str, proj: Project, key: str) -> list[str]:
     """Backticked names that appear nowhere in the function, its callers or its callees."""
     names = known_names(proj, key)
     mentioned = re.findall(r"`([A-Za-z_][\w.]*)(?:\(\))?`", text)
-    return [m for m in mentioned if m.split(".")[-1] not in names]
+    return [m for m in mentioned if not all(part in names for part in m.split("."))]
 
 
 def explain(proj: Project, key: str, model: str = "qwen2.5-coder:7b", host: str = "http://localhost:11434") -> dict:
