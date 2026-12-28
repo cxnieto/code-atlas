@@ -3,60 +3,66 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>__TITLE__ · code-atlas</title>
+<title>Map of __TITLE__</title>
 <style>
-:root{--bg:#0a0f1e;--card:#111a2e;--line:#1d2a44;--text:#e6f1ff;--dim:#8892b0;--mint:#64ffda;--amber:#ffc56b}
+:root{--sea:#cfe3e8;--land:#fffdf6;--line:#c9d2cf;--ink:#1d2b2e;--dim:#55666a;--route:#b23a1e;--water:#0d6072}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
-header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:1rem;align-items:center;padding:.8rem 1.2rem;background:rgba(10,15,30,.95);border-bottom:1px solid var(--line)}
-header h1{font-size:1.1rem;margin:0;white-space:nowrap}header h1 span{color:var(--mint)}
-input{flex:1 1 200px;min-width:0;max-width:420px;padding:.5rem .7rem;border-radius:8px;border:1px solid var(--line);background:#0d1426;color:var(--text);font:inherit}
-main>div{min-width:0}
-main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:1.2rem;padding:1.2rem;max-width:1400px;margin:0 auto}
-section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem;margin-bottom:1.2rem}
-h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mint);margin:0 0 .7rem;font-family:ui-monospace,monospace}
-code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em}
-ol,ul{margin:0;padding-left:1.2rem}li{margin:.2rem 0}
-a{color:var(--text);text-decoration:none;border-bottom:1px dotted var(--dim);cursor:pointer}a:hover{color:var(--mint)}
-.dim{color:var(--dim)}.why{color:var(--dim);font-size:.85rem}.note{color:#c8d3f5;font-size:.88rem;margin:.1rem 0 .4rem}
-.mods{overflow-x:auto}svg text{fill:var(--text);font:12px ui-monospace,monospace}svg rect{fill:#0d1426;stroke:var(--line)}
-svg .on rect{stroke:var(--mint)}svg line{stroke:#2a3a5c}svg g{cursor:pointer}
-.detail h3{margin:0;font-size:1.15rem;word-break:break-all}li{overflow-wrap:anywhere}.cols{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:.8rem}
-.stat{display:inline-block;margin:.5rem .8rem 0 0;font-size:.9rem}.stat b{color:var(--mint)}
-.guess{color:var(--amber)}.list{columns:2;column-gap:1.4rem}.list li{break-inside:avoid}
-@media (max-width:900px){main{grid-template-columns:1fr}.cols,.list{grid-template-columns:1fr;columns:1}}
+body{margin:0;background:var(--sea);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:.8rem 1.4rem;align-items:center;padding:.9rem 1.3rem;background:var(--water);color:#fff}
+header h1{font-size:1.35rem;letter-spacing:-.015em;margin:0}
+input{flex:1 1 220px;min-width:0;max-width:460px;padding:.65rem .9rem;border-radius:8px;border:0;background:#fff;color:var(--ink);font:inherit}
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:1.4rem;padding:1.4rem;max-width:1400px;margin:0 auto;align-items:start}
+main>div{min-width:0}.wide{grid-column:1/-1}
+section{background:var(--land);border-radius:10px;padding:1.2rem 1.3rem;margin-bottom:1.4rem}
+section.wide{margin:0;background:none;padding:.2rem 0 0}
+h2{font-size:1.15rem;margin:0 0 .3rem}.help{color:var(--dim);margin:0 0 .8rem}
+h4{font-size:1rem;margin:1.2rem 0 .3rem}
+code,.mono{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:.92em}
+ol,ul{margin:0;padding-left:1.3rem}li{margin:.3rem 0;overflow-wrap:anywhere}
+a{color:var(--water);text-underline-offset:3px;cursor:pointer}a code{font-weight:600}
+.dim,.why{color:var(--dim)}.why{display:block;font-size:.95rem}.note{margin:.15rem 0 .5rem}
+.mods svg{display:block;max-width:100%;height:auto;margin:0 auto}
+svg text{fill:var(--ink);font:600 13px system-ui,sans-serif}svg rect{fill:var(--land);stroke:#7d9499;stroke-width:1.5}
+svg .on rect{fill:var(--route);stroke:var(--route)}svg .on text{fill:#fff}svg path{fill:none;stroke:#7fa3ab;stroke-width:1.6}svg path.on{stroke:var(--route);stroke-width:2.6}svg g{cursor:pointer}
+.detail{border-top:7px solid var(--route)}.detail h3{margin:0;font-size:1.5rem;letter-spacing:-.01em;word-break:break-all}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+.stat{margin:.8rem 0 0}.stat b{font-size:1.15rem;color:var(--route)}
+.guess{color:var(--route)}.list{columns:2;column-gap:1.6rem}.list li{break-inside:avoid}
+:focus-visible{outline:3px solid #e59b00;outline-offset:2px}
+@media (max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:1rem}.cols{grid-template-columns:1fr;gap:0}.list{columns:1}.mods{overflow-x:auto}.mods svg{max-width:none}}
 </style>
 </head>
 <body>
-<header><h1><span>code-atlas</span> · __TITLE__</h1><input id="q" placeholder="Search a function or module" autocomplete="off" aria-label="Search"></header>
+<header><h1>Map of __TITLE__</h1><input id="q" placeholder="Search a function or module" autocomplete="off" aria-label="Search"></header>
 <main>
+<section class="wide"><h2>How the files fit together</h2><p class="help">Each box is a file, and each line goes to one that it uses. Pick a box to see its functions.</p><div class="mods" id="mods"></div></section>
 <div>
-<section><h2>Start reading here</h2><ol id="tour"></ol></section>
-<section><h2>Modules · arrows point to what each one uses</h2><div class="mods" id="mods"></div></section>
+<section><h2>Start reading here</h2><p class="help">In this order, the project makes sense sooner.</p><ol id="tour"></ol></section>
 </div>
 <div>
-<section class="detail" id="detail"><p class="dim">Pick a function from the tour, the map or the search.</p></section>
-<section><h2 id="list-title">All functions</h2><ul class="list" id="list"></ul></section>
+<section class="detail" id="detail" aria-live="polite"><p class="dim">Pick a function from the tour, the map or the search.</p></section>
 </div>
+<section class="wide" style="background:var(--land);padding:1.2rem 1.3rem"><h2 id="list-title">All functions</h2><ul class="list" id="list"></ul></section>
 </main>
 <script>
 const D = __DATA__;
 const F = D.funcs;
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
-const link = (k) => `<a data-k="${esc(k)}"><code>${esc(F[k].name)}</code></a> <span class="dim mono">${esc(F[k].module)}</span>`;
+const link = (k) => `<a href="#${encodeURIComponent(k)}" data-k="${esc(k)}"><code>${esc(F[k].name)}</code></a> <span class="dim mono">${esc(F[k].module)}</span>`;
 
 function show(k) {
   const f = F[k];
   const callees = f.callees.map((c) => `<li>${link(c)}${f.guess.includes(c) ? ' <span class="guess" title="matched by method name only">guess</span>' : ""}</li>`).join("");
-  $("#detail").innerHTML = `<h2>${f.test ? "Test" : "Function"}</h2><h3><code>${esc(f.name)}</code></h3>
+  $("#detail").innerHTML = `<div class="dim">${f.test ? "Test" : "Function"}</div><h3><code>${esc(f.name)}</code></h3>
     <div class="dim mono">${esc(f.file)}:${f.line}</div>${f.doc ? `<p>${esc(f.doc)}</p>` : ""}
-    <span class="stat"><b>${f.tests.length}</b> tests can reach it</span><span class="stat"><b>${f.affects}</b> functions depend on it</span>
-    <div class="cols"><div><h2>Called by</h2><ul>${f.callers.map((c) => `<li>${link(c)}</li>`).join("") || '<li class="dim">nothing in this project</li>'}</ul></div>
-    <div><h2>Calls</h2><ul>${callees || '<li class="dim">nothing in this project</li>'}</ul></div></div>
-    ${f.test ? "" : `<h2 style="margin-top:1rem">If you change it, run</h2><ul>${f.tests.map((t) => `<li>${link(t)}</li>`).join("") || '<li class="dim">no test reaches it</li>'}</ul>`}`;
+    <p class="stat">If you change it, you may affect <b>${f.affects}</b> ${f.affects === 1 ? "function" : "functions"}, and <b>${f.tests.length}</b> ${f.tests.length === 1 ? "test tells" : "tests tell"} you.</p>
+    <div class="cols"><div><h4>Who uses it</h4><ul>${f.callers.map((c) => `<li>${link(c)}</li>`).join("") || '<li class="dim">Nothing in this project</li>'}</ul></div>
+    <div><h4>What it uses</h4><ul>${callees || '<li class="dim">Nothing in this project</li>'}</ul></div></div>
+    ${f.test ? "" : `<h4>Tests to run after a change</h4><ul>${f.tests.map((t) => `<li>${link(t)}</li>`).join("") || '<li class="dim">No test reaches it</li>'}</ul>`}`;
   history.replaceState(null, "", "#" + encodeURIComponent(k));
   document.querySelectorAll("svg g").forEach((g) => g.classList.toggle("on", g.dataset.m === f.module));
+  document.querySelectorAll("svg path").forEach((p) => p.classList.toggle("on", p.dataset.a === f.module || p.dataset.b === f.module));
 }
 
 function list(filter = "") {
@@ -67,27 +73,28 @@ function list(filter = "") {
 }
 
 function mods() {
-  const W = 190, H = 26, GX = 60, GY = 12, pos = {};
-  D.layers.forEach((col, x) => col.forEach((m, y) => (pos[m] = [x * (W + GX), y * (H + GY)])));
-  const width = D.layers.length * (W + GX), height = Math.max(...D.layers.map((c) => c.length)) * (H + GY);
+  const W = 178, H = 34, GX = 84, GY = 14, pos = {};
+  D.layers.forEach((col, x) => col.forEach((m, y) => (pos[m] = [x * (W + GX) + 2, y * (H + GY) + 2])));
+  const width = D.layers.length * (W + GX) - GX + 4, height = Math.max(...D.layers.map((c) => c.length)) * (H + GY) - GY + 4;
   let lines = "", boxes = "";
   for (const [m, deps] of Object.entries(D.imports)) for (const d of deps) {
     if (!pos[m] || !pos[d]) continue;
-    lines += `<line x1="${pos[m][0]}" y1="${pos[m][1] + H / 2}" x2="${pos[d][0] + W}" y2="${pos[d][1] + H / 2}"/>`;
+    const [x1, y1, x2, y2] = [pos[m][0], pos[m][1] + H / 2, pos[d][0] + W, pos[d][1] + H / 2], bend = (x1 - x2) / 2;
+    lines += `<path data-a="${esc(m)}" data-b="${esc(d)}" d="M${x1} ${y1}C${x1 - bend} ${y1} ${x2 + bend} ${y2} ${x2} ${y2}"/>`;
   }
   for (const [m, [x, y]] of Object.entries(pos)) {
-    const label = m.length > 26 ? "…" + m.slice(-25) : m;
-    boxes += `<g data-m="${esc(m)}"><title>${esc(m)}</title><rect x="${x}" y="${y}" width="${W}" height="${H}" rx="6"/><text x="${x + 8}" y="${y + 17}">${esc(label)}</text></g>`;
+    const short = m.split(".").slice(-2).join("."), label = short.length > 23 ? "…" + short.slice(-22) : short;
+    boxes += `<g data-m="${esc(m)}"><title>${esc(m)}</title><rect x="${x}" y="${y}" width="${W}" height="${H}" rx="8"/><text x="${x + 12}" y="${y + 22}">${esc(label)}</text></g>`;
   }
   $("#mods").innerHTML = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${lines}${boxes}</svg>`;
 }
 
-$("#tour").innerHTML = D.tour.map((t) => `<li>${link(t.key)} <span class="why">· ${esc(t.why)}</span>${t.note ? `<div class="note">${esc(t.note)}</div>` : ""}</li>`).join("");
+$("#tour").innerHTML = D.tour.map((t) => `<li>${link(t.key)} <span class="why">${esc(t.why[0].toUpperCase() + t.why.slice(1))}</span>${t.note ? `<div class="note">${esc(t.note)}</div>` : ""}</li>`).join("");
 document.addEventListener("click", (e) => {
   const a = e.target.closest("[data-k]");
   if (a) { e.preventDefault(); show(a.dataset.k); }
   const g = e.target.closest("g[data-m]");
-  if (g) { $("#q").value = g.dataset.m + ":"; list(g.dataset.m + ":"); }
+  if (g) { $("#q").value = g.dataset.m + ":"; list(g.dataset.m + ":"); $("#list-title").scrollIntoView({ block: "center" }); }
 });
 $("#q").addEventListener("input", (e) => list(e.target.value));
 mods();
