@@ -30,7 +30,18 @@ def main(argv: list[str] | None = None) -> int:
     i.add_argument("--json", action="store_true")
     t = sub.add_parser("tour", help="where to start reading")
     t.add_argument("path")
+    s = sub.add_parser("serve", help="answer a coding agent over MCP")
+    s.add_argument("path", nargs="?", default=".")
     a = p.parse_args(argv)
+    if a.cmd == "serve":
+        try:
+            from .server import home, mcp
+        except ModuleNotFoundError:
+            print('the server needs one more package: pip install "code-atlas[mcp]"', file=sys.stderr)
+            return 2
+        home[0] = Path(a.path)
+        mcp.run()
+        return 0
     proj = scan(a.path)
     if not proj.funcs:
         print(f"no Python functions found under {a.path}", file=sys.stderr)

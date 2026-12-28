@@ -12,7 +12,8 @@ license = "MIT"
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6"]
+mcp = ["mcp>=2.3,<3"]
+dev = ["pytest>=8", "ruff>=0.6", "anyio>=4", "mcp>=2.3,<3"]
 
 [project.scripts]
 code-atlas = "code_atlas.cli:main"

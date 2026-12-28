@@ -20,6 +20,23 @@ study_tutor.store:Store.review
     ...
 ```
 
+## For a coding agent
+
+An agent that changes code has the same question as a person: what did I just put at risk? `code-atlas serve` answers it over MCP, for Claude Code or any other client:
+
+```
+pip install -e ".[mcp]"
+claude mcp add code-atlas -- code-atlas serve path/to/project
+```
+
+| Tool | Answers |
+| --- | --- |
+| `what_breaks` | The functions that depend on this one, and the tests to run |
+| `where_to_start` | The reading order of the tour |
+| `read_function` | The code of one function, who calls it and what it calls |
+
+It only reads. I have not measured whether an agent works better with it.
+
 ## How it works
 
 1. **Scan** every `.py` file with Python's own `ast`: functions and methods, imports (relative ones too) and every call inside each function. Nested functions count as part of the function that holds them.
