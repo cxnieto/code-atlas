@@ -40,7 +40,7 @@ It only reads. I have not measured whether an agent works better with it.
 ## How it works
 
 1. **Scan** every `.py` file with Python's own `ast`: functions and methods, imports (relative ones too) and every call inside each function. Nested functions count as part of the function that holds them.
-2. **Resolve** each call: a local name, an imported name, `module.func`, `self.method` (following base classes) or `Class.method`. A call on an object of unknown type, like `store.add()`, is linked only when exactly one method in the project has that name, and it is marked **guess**.
+2. **Resolve** each call: a local name, an imported name (also when a package only re-exports it), `module.func`, `self.method` (following base classes) or `Class.method`. For `store.add()` it works out what `store` is from annotations, constructors, what functions return, attributes set in `self`, loops over typed lists and the fixtures of pytest. If the type can't be known, the call is linked only when exactly one method in the project has that name, and it is marked **guess**.
 3. **Routes.** A test that sends `client.get("/carts/3/total")` is linked to the handler decorated with `@app.get("/carts/{cart_id}/total")`. Without this, tests of web apps look like they test nothing.
 4. **Impact** walks the call graph backwards from a function to every function and test that can reach it.
 5. **Tour**: entry points first (`main`, `create_app`, HTTP routes), then the public functions the rest of the code depends on most (PageRank over the call graph). Tests, benchmarks and examples are left out.
@@ -52,24 +52,40 @@ Static analysis can say anything, so I checked it against what really runs. `eva
 
 | Repo | Calls seen at runtime | Found by the map | Precision* | Tests found |
 |---|---:|---:|---:|---:|
-| toolgate | 72 | 68 (94%) | 99% | 90% |
-| cited-rag | 57 | 45 (79%) | 86% | 76% |
-| evalgate | 68 | 62 (91%) | 85% | 83% |
-| invoice-lens | 83 | 79 (95%) | 91% | 94% |
-| durable-agent | 168 | 124 (74%) | 79% | 78% |
-| intent-router | 50 | 42 (84%) | 100% | 71% |
-| ask-sql | 43 | 40 (93%) | 87% | 84% |
-| llm-relay | 157 | 137 (87%) | 84% | 66% |
-| study-tutor | 151 | 141 (93%) | 95% | 79% |
-| contract-diff | 54 | 49 (91%) | 98% | 95% |
-| street-watch | 43 | 34 (79%) | 87% | 85% |
-| **All** | **946** | **821 (87%)** | | |
+| toolgate | 72 | 72 (100%) | 99% | 100% |
+| cited-rag | 57 | 53 (93%) | 86% | 86% |
+| evalgate | 68 | 64 (94%) | 91% | 87% |
+| invoice-lens | 83 | 81 (98%) | 93% | 100% |
+| durable-agent | 168 | 156 (93%) | 89% | 89% |
+| intent-router | 50 | 48 (96%) | 100% | 97% |
+| ask-sql | 43 | 43 (100%) | 88% | 100% |
+| llm-relay | 157 | 148 (94%) | 83% | 81% |
+| study-tutor | 151 | 147 (97%) | 96% | 83% |
+| contract-diff | 54 | 53 (98%) | 98% | 100% |
+| street-watch | 43 | 43 (100%) | 100% | 100% |
+| **All** | **946** | **908 (96%)** | | |
 
 - **Found by the map**: real calls that the map also drew.
 - **Precision\***: of the calls the map drew between functions that ran, how many were seen. A drawn call that was not seen may still be real but untested, so this is a lower bound.
-- **Tests found**: for each function, of the tests that really executed it, how many `impact` lists. Median 83%, listing about as many tests as needed (median 1.07 per real one).
+- **Tests found**: for each function, of the tests that really executed it, how many `impact` lists. Median 97%, listing about as many tests as needed (median 1.11 per real one).
 
-What it misses: calls through objects passed around (`store.add()` where several classes have `add`), callbacks, `getattr`, and code reached through frameworks other than HTTP routes. Before route linking, street-watch's "tests found" was 37%: its tests talk to the app over HTTP.
+The first version only looked at names and found 87% of the calls. I read what it missed in these repos and taught it types. To check that I had not only fitted these eleven, I measured both versions on eight others that I had not looked at:
+
+| Repo not used to develop it | Calls seen at runtime | Names only | With types |
+|---|---:|---:|---:|
+| criba | 471 | 332 | 460 |
+| whytrace | 353 | 168 | 163 |
+| unity-lens | 116 | 91 | 107 |
+| legible | 56 | 40 | 56 |
+| will-it-break | 53 | 48 | 48 |
+| worthit | 52 | 30 | 33 |
+| class-scribe | 50 | 46 | 48 |
+| twinport | 45 | 37 | 39 |
+| **All** | **1,196** | **792 (66%)** | **954 (80%)** |
+
+So 80% is closer to what you will get than 96%. whytrace is the hard case: it rewrites code and calls it from inside other code, and no map of names or types sees that.
+
+What it misses: callbacks, `getattr`, functions kept in variables, and code reached through frameworks other than HTTP routes and pytest fixtures. Before route linking, street-watch's "tests found" was 37%: its tests talk to the app over HTTP.
 
 The CI `trace` job clones these repos and reruns the comparison.
 
@@ -85,7 +101,7 @@ The first run dropped 8 and 14: my check rejected module names like `toolgate.cl
 ## Limits
 
 - Python only.
-- It is a map of names, not types. Dynamic code (`getattr`, plugins, dependency injection) is invisible.
+- Types come from what is written in the code: an argument without an annotation has none. Dynamic code (`getattr`, plugins, dependency injection) is invisible.
 - "Tests found" depends on the call graph: a test that reaches a function through an unresolved call is missed. Run the full suite before you merge.
 
 ## Development

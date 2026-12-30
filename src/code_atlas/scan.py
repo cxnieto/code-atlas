@@ -6,6 +6,8 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .types import COMMON, Scope, Types, read_scope
+
 SKIP_DIRS = {".git", ".venv", "venv", "env", "build", "dist", "node_modules", "__pycache__", ".tox", "site-packages"}
 
 
@@ -84,7 +86,8 @@ class _Collector(ast.NodeVisitor):
     def __init__(self, module: str, path: str, is_test_file: bool):
         self.module, self.path, self.is_test_file = module, path, is_test_file
         self.funcs: list[Func] = []
-        self.classes: dict[str, list[str]] = {}
+        self.classes: dict[str, ast.ClassDef] = {}
+        self.nodes: list[tuple[Func, ast.AST]] = []
         self.imports: dict[str, str] = {}
         self.stack: list[str] = []
         self.current: Func | None = None
@@ -108,8 +111,8 @@ class _Collector(ast.NodeVisitor):
             self.imports[a.asname or a.name] = f"{mod}.{a.name}"
 
     def visit_ClassDef(self, node):
-        bases = [ast.unparse(b) for b in node.bases]
-        self.classes[".".join(self.stack + [node.name])] = bases
+        if self.current is None:
+            self.classes[".".join(self.stack + [node.name])] = node
         self.stack.append(node.name)
         self.generic_visit(node)
         self.stack.pop()
@@ -130,6 +133,7 @@ class _Collector(ast.NodeVisitor):
             if route:
                 f.routes.append(route)
         self.funcs.append(f)
+        self.nodes.append((f, node))
         self.current = f
         self.generic_visit(node)
         self.current = None
@@ -159,7 +163,11 @@ def scan(root: str | Path) -> Project:
         mod = module_name(root, path)
         rel = str(path.relative_to(root))
         name = path.name
-        c = _Collector(mod, str(path), name.startswith("test_") or name.endswith("_test.py") or "tests" in path.parts)
+        c = _Collector(
+            mod,
+            str(path),
+            name.startswith("test_") or name.endswith("_test.py") or "tests" in path.relative_to(root).parts,
+        )
         c.visit(tree)
         proj.modules[mod] = rel
         collectors.append(c)
@@ -170,64 +178,92 @@ def scan(root: str | Path) -> Project:
 
 
 def _link(proj: Project, collectors: list[_Collector]) -> None:
-    by_short = defaultdict(list)
+    by_module = {c.module: c for c in collectors}
+    by_short, by_end = defaultdict(list), defaultdict(list)
     for key, f in proj.funcs.items():
         by_short[f.name.split(".")[-1]].append(key)
-    classes = {f"{c.module}:{cls}": bases for c in collectors for cls, bases in c.classes.items()}
+    for module in proj.modules:
+        by_end[module.rpartition(".")[2]].append(module)
+    classes = {f"{c.module}:{name}": node for c in collectors for name, node in c.classes.items()}
 
-    def lookup(dotted: str) -> str | None:
-        """'pkg.mod.func' or 'pkg.mod.Class' -> a known function key."""
-        mod, _, attr = dotted.rpartition(".")
-        while mod:
-            if mod in proj.modules:
-                for cand in (f"{mod}:{attr}", f"{mod}:{attr}.__init__"):
-                    if cand in proj.funcs:
-                        return cand
-                return None
-            mod, _, head = mod.rpartition(".")
-            attr = f"{head}.{attr}"
+    def member(module: str, name: str, deep: int = 0) -> tuple[str, str] | None:
+        """What `name` is in a module, following the modules that only import it from another one."""
+        if (key := f"{module}:{name}") in classes:
+            return ("class", key)
+        if key in proj.funcs:
+            return ("func", key)
+        head, _, rest = name.partition(".")
+        imported = by_module[module].imports.get(head)
+        return dotted(f"{imported}.{rest}" if rest else imported, deep + 1) if imported and deep < 8 else None
+
+    def dotted(path: str, deep: int = 0) -> tuple[str, str] | None:
+        """'pkg.mod.func' to what it is. A module that a script put on its path is found by its last name."""
+        module, _, name = path.rpartition(".")
+        while module:
+            if module in proj.modules:
+                return member(module, name, deep)
+            if "." not in module and len(by_end[module]) == 1:
+                return member(by_end[module][0], name, deep)
+            module, _, head = module.rpartition(".")
+            name = f"{head}.{name}"
         return None
 
-    def method(cls_key: str, meth: str, depth: int = 0) -> str | None:
-        if f"{cls_key}.{meth}" in proj.funcs:
-            return f"{cls_key}.{meth}"
-        mod = cls_key.split(":")[0]
-        for base in classes.get(cls_key, []) if depth < 5 else []:
-            for cand in (f"{mod}:{base}", lookup(base) or ""):
-                if cand in classes:
-                    found = method(cand, meth, depth + 1)
-                    if found:
-                        return found
+    def method(cls: str, name: str, deep: int = 0) -> str | None:
+        if f"{cls}.{name}" in proj.funcs:
+            return f"{cls}.{name}"
+        for base in classes[cls].bases if cls in classes and deep < 5 else []:
+            parent = member(cls.split(":")[0], ast.unparse(base))
+            if parent and parent[0] == "class" and (found := method(parent[1], name, deep + 1)):
+                return found
         return None
+
+    scopes: dict[str, Scope] = {}
+    for c in collectors:
+        for f, node in c.nodes:
+            cls = f"{c.module}:{f.name.rpartition('.')[0]}"
+            scope = read_scope(node, c.module, cls if cls in classes else None)
+            scope.is_test = f.is_test
+            scopes[f"{c.module}:{f.name}"] = scope
+
+    def fixture(scope: Scope, name: str) -> str | None:
+        """pytest gives a test what the function with the name of the argument returns."""
+        if not (scope.is_test or scope.is_fixture) or name not in scope.arguments:
+            return None
+        folder = scope.module.rpartition(".")[0]
+        places = [scope.module, f"{folder}.conftest" if folder else "conftest", "conftest"]
+        keys = (f"{m}:{name}" for m in places)
+        return next((k for k in keys if k in scopes and scopes[k].is_fixture), None)
+
+    types = Types(scopes, classes, member, method, fixture)
+
+    def link(source: str, target: str, how: str) -> None:
+        if target != source:
+            proj.edges.setdefault((source, target), how)
+            proj.module_imports[source.split(":")[0]].add(target.split(":")[0])
 
     for c in collectors:
-        for f in c.funcs:
-            src = f"{c.module}:{f.name}"
-            cls = f.name.rsplit(".", 1)[0] if "." in f.name else None
-            for call, _ in f.calls:
-                target, how = None, "exact"
-                head, _, rest = call.partition(".")
-                if not rest:
-                    if f"{c.module}:{call}" in proj.funcs:
-                        target = f"{c.module}:{call}"
-                    elif f"{c.module}:{call}.__init__" in proj.funcs:
-                        target = f"{c.module}:{call}.__init__"
-                    elif call in c.imports:
-                        target = lookup(c.imports[call])
-                elif head in ("self", "cls") and cls and "." not in rest:
-                    target = method(f"{c.module}:{cls}", rest)
-                elif head in c.imports:
-                    target = lookup(f"{c.imports[head]}.{rest}")
-                elif f"{c.module}:{head}" in classes and "." not in rest:
-                    target = method(f"{c.module}:{head}", rest)
-                if target is None and rest:
-                    short = call.rsplit(".", 1)[-1]
-                    cands = [k for k in by_short.get(short, []) if "." in proj.funcs[k].name]
-                    if len(cands) == 1 and not short.startswith("__"):
-                        target, how = cands[0], "guess"
-                if target and target != src:
-                    proj.edges.setdefault((src, target), how)
-                    proj.module_imports[c.module].add(proj.funcs[target].module)
+        for f, node in c.nodes:
+            source = f"{c.module}:{f.name}"
+            scope = scopes[source]
+            for part in ast.walk(node):
+                if isinstance(part, ast.Attribute) and isinstance(part.ctx, ast.Load):
+                    owner = types.of(part.value, scope)
+                    key = method(owner[1], part.attr) if owner and owner[0] == "one" else None
+                    if key and scopes[key].is_property:
+                        link(source, key, "exact")
+                if not isinstance(part, ast.Call):
+                    continue
+                found = types.target(part.func, scope)
+                if found and found[0] == "class":
+                    if key := method(found[1], "__init__"):
+                        link(source, key, "exact")
+                elif found and found[0] == "func":
+                    link(source, found[1], "exact")
+                elif found is None and isinstance(part.func, ast.Attribute):
+                    short = part.func.attr
+                    named = [k for k in by_short[short] if "." in proj.funcs[k].name]
+                    if len(named) == 1 and not short.startswith("__") and short not in COMMON:
+                        link(source, named[0], "guess")
         for f in c.funcs:
             for verb, path in f.requests:
                 for key, handler in proj.funcs.items():
